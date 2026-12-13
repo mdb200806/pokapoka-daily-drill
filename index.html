@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif; background:linear-gradient(180deg,#fff7f2 0%,#fff0f5 55%,#f3fbf4 100%); color:#4a3728; }
+    main { max-width:720px; margin:0 auto; padding:24px 18px 48px; }
+    .card { background:rgba(255,255,255,.94); border:3px solid #f6c9d8; border-radius:36px; padding:30px 22px; box-shadow:0 12px 32px rgba(190,110,140,.16); position:relative; overflow:hidden; }
+    .card:before { content:'🌸  🌿  🌼'; display:block; text-align:center; font-size:26px; letter-spacing:10px; margin-bottom:14px; }
+    h1 { font-size:34px; margin:0 0 12px; }
+    p { font-size:22px; line-height:1.7; }
+    .progress { font-size:20px; color:#9a6a4f; margin-bottom:16px; }
+    .question { font-size:34px; font-weight:700; line-height:1.45; margin:12px 0 24px; }
+    button { width:100%; border:3px solid #f3c6d3; border-radius:999px; padding:20px 18px; margin:10px 0; font-size:26px; font-weight:700; background:#fff0f5; color:#4a3728; cursor:pointer; box-shadow:0 4px 0 #f3c6d3; }
+    button:active { transform:translateY(2px); box-shadow:0 2px 0 #f3c6d3; }
+    button.primary { background:linear-gradient(135deg,#f6a6c1,#f4a261); border-color:#e98aa9; color:#fff; font-size:30px; padding:26px 18px; box-shadow:0 6px 0 #d97b9b; }
+    button.secondary { background:#f7fbf4; border-color:#cfe6cf; font-size:22px; box-shadow:0 4px 0 #cfe6cf; }
+    textarea { width:100%; min-height:120px; border:2px solid #e8c7b2; border-radius:20px; padding:16px; font-size:26px; line-height:1.5; }
+    .message { font-size:30px; font-weight:700; text-align:center; padding:28px 0; line-height:1.5; }
+    .small { font-size:18px; color:#8a6a55; }
+  </style>
+</head>
+<body>
+<main>
+  <section class="card" id="app"></section>
+  <p class="small">答えは家族のスプレッドシートに記録されます。医療機器ではなく、診断や治療のためのものではありません。</p>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  const LIFF_ID = '2013155373-KMlpMUvl';
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycby3f--rghYNquvYF5XJewEaNm9migaOoe5Ooo7SGCS6rRlu7FqOiGb_IYqi27jF9VKN/exec';
+  let PERSON = '';
+  let ID_TOKEN = '';
+  const sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  let questions = buildQuestions(false);
+  let index = 0;
+  let extraRounds = 0;
+  let startedAt = Date.now();
+
+  function seededRandom(seed){ let x=seed; return function(){ x=(x*9301+49297)%233280; return x/233280; }; }
+  function todaySeed(){ const d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+  function pick(list,rand){ return list[Math.floor(rand()*list.length)]; }
+  function choices(answer,others,rand){ const all=[answer].concat(others).slice(0,4); for(let i=all.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)); const t=all[i]; all[i]=all[j]; all[j]=t; } return all; }
+
+  function buildQuestions(extra){
+    const rand=seededRandom(todaySeed()+extraRounds*101+(extra?999:0));
+    const weekdays=['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'];
+    const weekday=weekdays[new Date().getDay()];
+    const calcPool=[
+      {q:'500円で300円のものを買ったら、おつりはいくら？',a:'200円',o:['100円','300円','800円']},
+      {q:'2、4、6、次は？',a:'8',o:['7','9','10']},
+      {q:'午前10時の2時間後は？',a:'午後12時',o:['午前11時','午後1時','午後2時']},
+      {q:'7 + 5 は？',a:'12',o:['11','13','15']},
+      {q:'1000円で650円のものを買ったら、おつりはいくら？',a:'350円',o:['250円','450円','650円']}
+    ];
+    const kanjiPool=[
+      {q:'「郵便」の読みは？',a:'ゆうびん',o:['ゆうへん','ゆびん','ゆうび']},
+      {q:'「明日」の読みは？',a:'あした',o:['あすひ','みょうにち','あけび']},
+      {q:'「天気」の読みは？',a:'てんき',o:['てんけ','でんき','てんぎ']},
+      {q:'「病院」の読みは？',a:'びょういん',o:['びょうい','ひょういん','びょうにん']},
+      {q:'「電車」の読みは？',a:'でんしゃ',o:['でんじゃ','てんしゃ','でんさ']}
+    ];
+    const wordPool=[
+      {q:'仲間はずれはどれ？',a:'りんご',o:['犬','猫','鳥']},
+      {q:'仲間はずれはどれ？',a:'電車',o:['りんご','みかん','バナナ']},
+      {q:'春に咲く花は？',a:'桜',o:['ひまわり','コスモス','雪']}
+    ];
+    const calc1=pick(calcPool,rand), calc2=pick(calcPool,rand);
+    const kanji1=pick(kanjiPool,rand), kanji2=pick(kanjiPool,rand);
+    const word=pick(wordPool,rand);
+    if(extra){
+      return [
+        {type:'計算',question:calc1.q,answer:calc1.a,choices:choices(calc1.a,calc1.o,rand),extra:true},
+        {type:'漢字',question:kanji1.q,answer:kanji1.a,choices:choices(kanji1.a,kanji1.o,rand),extra:true},
+        {type:'言葉',question:word.q,answer:word.a,choices:choices(word.a,word.o,rand),extra:true}
+      ];
+    }
+    return [
+      {type:'気分',question:'今日の気分はどう？',choices:['いい感じ','まあまあ','少し疲れた','あまり良くない']},
+      {type:'睡眠',question:'よく眠れた？',choices:['よく眠れた','まあまあ','あまり眠れなかった']},
+      {type:'食欲',question:'食欲はどう？',choices:['あるよ','まあまあ','あまりない']},
+      {type:'昨日の夜ご飯',question:'昨日の夜ご飯、何だった？',free:true,placeholder:'思い出せる範囲で大丈夫'},
+      {type:'曜日',question:'今日は何曜日？',answer:weekday,choices:choices(weekday,weekdays.filter(function(w){return w!==weekday;}).slice(0,3),rand)},
+      {type:'計算',question:calc1.q,answer:calc1.a,choices:choices(calc1.a,calc1.o,rand)},
+      {type:'漢字',question:kanji1.q,answer:kanji1.a,choices:choices(kanji1.a,kanji1.o,rand)},
+      {type:'計算',question:calc2.q,answer:calc2.a,choices:choices(calc2.a,calc2.o,rand)},
+      {type:'漢字',question:kanji2.q,answer:kanji2.a,choices:choices(kanji2.a,kanji2.o,rand)},
+      {type:'言葉',question:word.q,answer:word.a,choices:choices(word.a,word.o,rand)},
+      {type:'思い出',question:'昔の思い出、ひとつ教えて？',free:true,placeholder:'短くても大丈夫'}
+    ];
+  }
+
+  async function api(payload){
+    const response=await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({idToken:ID_TOKEN},payload))});
+    const data=await response.json();
+    if(!data.ok) throw new Error(data.error||'記録できませんでした');
+    return data.result;
+  }
+  async function choosePerson(person){
+    try{
+      const result=await api({action:'register',person:person});
+      PERSON=result.person;
+      renderStart();
+    }catch(error){ showError(error); }
+  }
+  function renderStart(){
+    if(!PERSON){
+      document.getElementById('app').innerHTML='<h1>毎日のやさしいドリル🌸</h1><p>最初に1回だけ教えてね。<br>次からは自動で分かります。みんなでやっても大丈夫だよ。</p><button class="primary" onclick="choosePerson(\'お母さん\')">お母さんです</button><button class="secondary" onclick="choosePerson(\'お父さん\')">お父さんです</button><button class="secondary" onclick="choosePerson(\'家族\')">家族です</button><button class="secondary" onclick="choosePerson(\'テスト\')">試しにやってみます</button>';
+      return;
+    }
+    let html='<h1>毎日のやさしいドリル🌸</h1><p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
+    if(PERSON==='テスト') html+='<p class="small">いまはテスト記録です。お母さんの記録には入りません。</p>';
+    document.getElementById('app').innerHTML=html;
+  }
+  function showError(error){
+    document.getElementById('app').innerHTML='<div class="message">うまく開けなかったみたい。</div><p>'+escapeHtml(error.message||error)+'</p><button class="primary" onclick="location.reload()">もう一度開く</button>';
+  }
+  function start(){ index=0; renderQuestion(); }
+  function renderQuestion(){
+    const q=questions[index];
+    let html='<div class="progress">'+(index+1)+'問目／全部で'+questions.length+'問</div>';
+    html+='<div class="question">'+escapeHtml(q.question)+'</div>';
+    if(q.free){
+      html+='<textarea id="freeAnswer" placeholder="'+escapeHtml(q.placeholder||'')+'"></textarea>';
+      html+='<button class="primary" onclick="answerFree()">これでOK</button>';
+      html+='<button class="secondary" onclick="answerText(\'思い出せない\')">思い出せない</button>';
+    }else{
+      q.choices.forEach(function(choice){ html+='<button onclick="answerText(\''+escapeJs(choice)+'\')">'+escapeHtml(choice)+'</button>'; });
+    }
+    html+='<button class="secondary" onclick="answerText(\'今は答えない\')">今は答えない</button>';
+    document.getElementById('app').innerHTML=html;
+    startedAt=Date.now();
+  }
+  function answerFree(){ const v=document.getElementById('freeAnswer').value.trim(); answerText(v||'（空欄）'); }
+  function answerText(answer){
+    const q=questions[index];
+    const seconds=Math.max(1,Math.round((Date.now()-startedAt)/1000));
+    let correct='';
+    if(q.answer) correct=answer===q.answer?'○':'×';
+    api({action:'save',type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId})
+      .then(function(){ showMessage(q,answer,correct); })
+      .catch(function(error){
+        document.getElementById('app').innerHTML='<div class="message">記録できなかったみたい。</div><p>'+escapeHtml(error.message||error)+'</p><button class="primary" onclick="renderQuestion()">もう一度</button>';
+      });
+  }
+  function showMessage(q,answer,correct){
+    let message='うん、記録したよ。';
+    if(q.type==='昨日の夜ご飯') message=answer==='思い出せない'?'大丈夫、記録したよ。':'よく思い出せたね。';
+    else if(q.type==='思い出') message='いい思い出だね。';
+    else if(q.type==='計算') message=correct==='○'?'できたね。':'惜しいね。大丈夫、次いこう。';
+    else if(q.type==='漢字') message=correct==='○'?'読めたね。':'惜しいね。大丈夫、次いこう。';
+    else if(q.answer) message=correct==='○'?'その通りだね。':'惜しいね。大丈夫、次いこう。';
+    document.getElementById('app').innerHTML='<div class="message">'+message+'</div><button class="primary" onclick="next()">次へ</button>';
+  }
+  function next(){ index++; if(index>=questions.length) renderDone(); else renderQuestion(); }
+  function renderDone(){
+    let html='<div class="message">今日もできました🌸</div>';
+    if(extraRounds>=2){
+      html+='<p>今日はここまでにしようか？</p><button class="secondary" onclick="more()">それでももう少しやる</button>';
+    }else{
+      html+='<button class="primary" onclick="more()">もう少しやる</button>';
+    }
+    html+='<button class="secondary" onclick="renderStart()">終わる</button>';
+    document.getElementById('app').innerHTML=html;
+  }
+  function more(){ extraRounds++; questions=buildQuestions(true); index=0; renderQuestion(); }
+  function escapeHtml(text){ return String(text).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function escapeJs(text){ return String(text).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+  document.getElementById('app').innerHTML='<div class="message">開いています…🌸</div>';
+  liff.init({liffId:LIFF_ID}).then(async function(){
+    ID_TOKEN=liff.getIDToken();
+    if(!ID_TOKEN) throw new Error('LINEの本人確認ができませんでした');
+    const result=await api({action:'identify'});
+    PERSON=result.person||'';
+    renderStart();
+  }).catch(showError);
+</script>
+</body>
+</html>
