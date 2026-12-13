@@ -184,7 +184,7 @@
     if(!ID_TOKEN) throw new Error('LINEの本人確認ができませんでした');
     const result=await api({action:'identify'});
     PERSON=result.person||'';
-    if(!PERSON || PERSON==='テスト'){
+    if(!PERSON || ['お母さん','お父さん','テスト'].indexOf(PERSON)>=0 || PERSON.indexOf('家族（')===0){
       const registered=await api({action:'register',person:'家族'});
       PERSON=registered.person;
     }
