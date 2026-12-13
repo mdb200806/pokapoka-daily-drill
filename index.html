@@ -221,6 +221,7 @@
     }else{
       html+='<button class="primary" onclick="more()">もう少しやる</button>';
     }
+    html+='<button class="secondary" onclick="shareResult()">家族に知らせる</button>';
     html+='<button class="secondary" onclick="renderStart()">終わる</button>';
     html+='<p class="small" id="saveStatus">'+(pendingSaves>0?'記録を保存しています…':'記録を保存しました。')+'</p>';
     document.getElementById('app').innerHTML=html;
@@ -230,6 +231,22 @@
     });
   }
   function more(){ extraRounds++; questions=buildQuestions(true); index=0; renderQuestion(); }
+  async function shareResult(){
+    const text='今日のドリルやったよ🌸\nhttps://miniapp.line.me/2013155373-KMlpMUvI';
+    try{
+      if(liff.isApiAvailable('shareTargetPicker')){
+        await liff.shareTargetPicker([{type:'text',text:text}]);
+      }else if(navigator.share){
+        await navigator.share({text:text});
+      }else{
+        await navigator.clipboard.writeText(text);
+        alert('文章をコピーしたよ。LINEに貼って送ってね。');
+      }
+    }catch(error){
+      if(error && error.name==='AbortError') return;
+      alert('共有できなかったみたい。');
+    }
+  }
   function escapeHtml(text){ return String(text).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function escapeJs(text){ return String(text).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
   document.getElementById('app').innerHTML='<div class="message">開いています…🌸</div>';
