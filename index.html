@@ -247,7 +247,7 @@
       }
     }catch(error){
       if(error && error.name==='AbortError') return;
-      alert('共有できなかったみたい。');
+      alert('共有できなかったみたい。\n'+(error.code||'')+' '+(error.message||error));
     }
   }
   function escapeHtml(text){ return String(text).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
