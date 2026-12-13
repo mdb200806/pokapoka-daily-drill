@@ -224,6 +224,7 @@
     html+='<button class="secondary" onclick="shareResult()">家族に知らせる</button>';
     html+='<button class="secondary" onclick="renderStart()">終わる</button>';
     html+='<p class="small" id="saveStatus">'+(pendingSaves>0?'記録を保存しています…':'記録を保存しました。')+'</p>';
+    html+='<p class="small">開き方: '+escapeHtml(liff.getContext ? liff.getContext().type : '不明')+'</p>';
     document.getElementById('app').innerHTML=html;
     saveQueue.then(function(){
       const el=document.getElementById('saveStatus');
