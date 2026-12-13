@@ -195,6 +195,7 @@
     const seconds=Math.max(1,Math.round((Date.now()-startedAt)/1000));
     let correct='';
     if(q.answer) correct=answer===q.answer?'○':'×';
+    sessionResults.push({type:q.type,question:q.question,answer:answer,correct:correct});
     queueSave({action:'save',type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId});
     showMessage(q,answer,correct);
   }
@@ -208,6 +209,7 @@
     document.getElementById('app').innerHTML='<div class="message">'+message+'</div><button class="primary" onclick="next()">次へ</button>';
   }
   function next(){ index++; if(index>=questions.length) renderDone(); else renderQuestion(); }
+  let sessionResults=[];
   let completionSaved=false;
   function renderDone(){
     if(!completionSaved){
@@ -224,7 +226,6 @@
     html+='<button class="secondary" onclick="shareResult()">家族に知らせる</button>';
     html+='<button class="secondary" onclick="renderStart()">終わる</button>';
     html+='<p class="small" id="saveStatus">'+(pendingSaves>0?'記録を保存しています…':'記録を保存しました。')+'</p>';
-    html+='<p class="small">開き方: '+escapeHtml(liff.getContext ? liff.getContext().type : '不明')+'</p>';
     document.getElementById('app').innerHTML=html;
     saveQueue.then(function(){
       const el=document.getElementById('saveStatus');
@@ -233,7 +234,17 @@
   }
   function more(){ extraRounds++; questions=buildQuestions(true); index=0; renderQuestion(); }
   async function shareResult(){
-    const text='今日のドリルやったよ🌸\nhttps://miniapp.line.me/2013155373-KMlpMUvI';
+    const now=new Date();
+    const dateText=(now.getMonth()+1)+'月'+now.getDate()+'日';
+    const graded=sessionResults.filter(function(r){ return r.correct; });
+    const correctCount=graded.filter(function(r){ return r.correct==='○'; }).length;
+    const mood=sessionResults.find(function(r){ return r.type==='気分'; });
+    const dinner=sessionResults.find(function(r){ return r.type==='昨日の夜ご飯'; });
+    let text=dateText+'のドリル終わったよ🌸';
+    if(graded.length) text+='\n計算・漢字など: '+graded.length+'問中'+correctCount+'問できたよ';
+    if(mood) text+='\n今日の気分: '+mood.answer;
+    if(dinner && dinner.answer!=='思い出せない' && dinner.answer!=='今は答えない') text+='\n昨日の夜ご飯: '+dinner.answer;
+    text+='\nhttps://miniapp.line.me/2013155373-KMlpMUvI';
     try{
       const contextType=liff.getContext ? liff.getContext().type : 'none';
       if(liff.isInClient() && ['utou','group','room'].indexOf(contextType)>=0){
