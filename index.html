@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     * { box-sizing: border-box; }
     body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif; background:linear-gradient(180deg,#fff7f2 0%,#fff0f5 55%,#f3fbf4 100%); color:#4a3728; }
@@ -28,14 +29,14 @@
 </main>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
-  const LIFF_ID = '2013155373-KMlpMUvl';
+  const LIFF_ID = '2013155373-KMlpMUvI';
   const GAS_URL = 'https://script.google.com/macros/s/AKfycby3f--rghYNquvYF5XJewEaNm9migaOoe5Ooo7SGCS6rRlu7FqOiGb_IYqi27jF9VKN/exec';
   let PERSON = '';
   let ID_TOKEN = '';
   const sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  let extraRounds = 0;
   let questions = buildQuestions(false);
   let index = 0;
-  let extraRounds = 0;
   let startedAt = Date.now();
 
   function seededRandom(seed){ let x=seed; return function(){ x=(x*9301+49297)%233280; return x/233280; }; }
