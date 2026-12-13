@@ -112,11 +112,13 @@
     }
     let html='<h1>毎日のやさしいドリル🌸</h1><p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
     if(PERSON==='テスト') html+='<p class="small">いまはテスト記録です。お母さんの記録には入りません。</p>';
+    html+='<p class="small">いまは「'+escapeHtml(PERSON)+'」として記録されます。</p><button class="secondary" onclick="changePerson()">人を変える</button>';
     document.getElementById('app').innerHTML=html;
   }
   function showError(error){
     document.getElementById('app').innerHTML='<div class="message">うまく開けなかったみたい。</div><p>'+escapeHtml(error.message||error)+'</p><button class="primary" onclick="location.reload()">もう一度開く</button>';
   }
+  function changePerson(){ if(confirm('記録する人を変えますか？')){ PERSON=''; renderStart(); } }
   function start(){ index=0; renderQuestion(); }
   function renderQuestion(){
     const q=questions[index];
