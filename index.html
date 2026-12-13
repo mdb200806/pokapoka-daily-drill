@@ -106,13 +106,7 @@
     }catch(error){ showError(error); }
   }
   function renderStart(){
-    if(!PERSON){
-      document.getElementById('app').innerHTML='<h1>毎日のやさしいドリル🌸</h1><p>最初に1回だけ教えてね。<br>次からは自動で分かります。みんなでやっても大丈夫だよ。</p><button class="primary" onclick="choosePerson(\'お母さん\')">お母さんです</button><button class="secondary" onclick="choosePerson(\'お父さん\')">お父さんです</button><button class="secondary" onclick="choosePerson(\'家族\')">家族です</button><button class="secondary" onclick="choosePerson(\'テスト\')">試しにやってみます</button>';
-      return;
-    }
     let html='<h1>毎日のやさしいドリル🌸</h1><p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
-    if(PERSON==='テスト') html+='<p class="small">いまはテスト記録です。お母さんの記録には入りません。</p>';
-    html+='<p class="small">いまは「'+escapeHtml(PERSON)+'」として記録されます。</p><button class="secondary" onclick="changePerson()">人を変える</button>';
     document.getElementById('app').innerHTML=html;
   }
   function showError(error){
@@ -190,6 +184,10 @@
     if(!ID_TOKEN) throw new Error('LINEの本人確認ができませんでした');
     const result=await api({action:'identify'});
     PERSON=result.person||'';
+    if(!PERSON || PERSON==='テスト'){
+      const registered=await api({action:'register',person:'家族'});
+      PERSON=registered.person;
+    }
     renderStart();
   }).catch(showError);
 </script>
