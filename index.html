@@ -17,6 +17,7 @@
     button:active { transform:translateY(2px); box-shadow:0 2px 0 #f3c6d3; }
     button.primary { background:linear-gradient(135deg,#f6a6c1,#f4a261); border-color:#e98aa9; color:#fff; font-size:30px; padding:26px 18px; box-shadow:0 6px 0 #d97b9b; }
     button.secondary { background:#f7fbf4; border-color:#cfe6cf; font-size:22px; box-shadow:0 4px 0 #cfe6cf; }
+    button.notify { background:linear-gradient(135deg,#06c755,#00a86b); border-color:#049e5f; color:#fff; font-size:32px; padding:28px 18px; box-shadow:0 7px 0 #038a53; }
     textarea { width:100%; min-height:120px; border:2px solid #e8c7b2; border-radius:20px; padding:16px; font-size:26px; line-height:1.5; }
     .message { font-size:30px; font-weight:700; text-align:center; padding:28px 0; line-height:1.5; }
     .small { font-size:18px; color:#8a6a55; }
@@ -32,6 +33,8 @@
   const LIFF_ID = '2013155373-KMlpMUvI';
   const GAS_URL = 'https://script.google.com/macros/s/AKfycby3f--rghYNquvYF5XJewEaNm9migaOoe5Ooo7SGCS6rRlu7FqOiGb_IYqi27jF9VKN/exec';
   let PERSON = '';
+  let LINE_PERSON = '';
+  let SELECTED_PERSON = '';
   let DONE_TODAY = false;
   let ID_TOKEN = '';
   const sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
@@ -86,7 +89,8 @@
       {type:'計算',question:calc2.q,answer:calc2.a,choices:choices(calc2.a,calc2.o,rand)},
       {type:'漢字',question:kanji2.q,answer:kanji2.a,choices:choices(kanji2.a,kanji2.o,rand)},
       {type:'言葉',question:word.q,answer:word.a,choices:choices(word.a,word.o,rand)},
-      {type:'思い出',question:'昔の思い出、ひとつ教えて？',free:true,placeholder:'短くても大丈夫'}
+      {type:'思い出',question:'昔の思い出、ひとつ教えて？',free:true,placeholder:'短くても大丈夫'},
+      {type:'今日の印象',question:'今日、印象に残ったことはある？',impression:true,placeholder:'たとえば、誰かと話した、おいしいものを食べた、外の景色がきれいだった'}
     ];
   }
 
@@ -98,30 +102,47 @@
   }
   async function choosePerson(person){
     try{
-      const result=await api({action:'register',person:person});
-      PERSON=result.person;
+      SELECTED_PERSON=person==='ほかの人'?LINE_PERSON:person;
+      PERSON=SELECTED_PERSON;
+      const result=await api({action:'status',person:SELECTED_PERSON});
+      DONE_TODAY=Boolean(result.doneToday);
+      sessionResults=[];
+      extraRounds=0;
+      completionSaved=false;
+      questions=buildQuestions(false);
       renderStart();
     }catch(error){ showError(error); }
   }
   function renderStart(){
     let html='<h1>毎日のやさしいドリル🌸</h1>';
-    if(DONE_TODAY){
-      html+='<p>今日はもうやったよ🌸</p><button class="primary" onclick="more()">もう少しやる</button><button class="secondary" onclick="start()">もう一度やる</button>';
+    if(!SELECTED_PERSON){
+      html+='<p>今日はだれがやる？</p>';
+      html+='<button class="primary" onclick="choosePerson(\'お母さん\')">👩 お母さん</button>';
+      html+='<button class="primary" onclick="choosePerson(\'お父さん\')">👨 お父さん</button>';
+      html+='<button class="secondary" onclick="choosePerson(\'ほかの人\')">ほかの人</button>';
+    }else if(DONE_TODAY){
+      html+='<p>'+escapeHtml(SELECTED_PERSON)+'は、今日はもうやったよ🌸</p><button class="primary" onclick="more()">もう少しやる</button><button class="secondary" onclick="start()">もう一度やる</button>';
+      html+='<button class="secondary" onclick="changePerson()">やる人を変える</button>';
     }else{
-      html+='<p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
+      html+='<p>'+escapeHtml(SELECTED_PERSON)+'、今日も少しだけやってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
+      html+='<button class="secondary" onclick="changePerson()">やる人を変える</button>';
     }
     document.getElementById('app').innerHTML=html;
   }
   function showError(error){
     document.getElementById('app').innerHTML='<div class="message">うまく開けなかったみたい。</div><p>'+escapeHtml(error.message||error)+'</p><button class="primary" onclick="location.reload()">もう一度開く</button>';
   }
-  function changePerson(){ if(confirm('記録する人を変えますか？')){ PERSON=''; renderStart(); } }
+  function changePerson(){ SELECTED_PERSON=''; PERSON=''; DONE_TODAY=false; sessionResults=[]; extraRounds=0; completionSaved=false; renderStart(); }
   function start(){ index=0; renderQuestion(); }
   function renderQuestion(){
     const q=questions[index];
     let html='<div class="progress">'+(index+1)+'問目／全部で'+questions.length+'問</div>';
     html+='<div class="question">'+escapeHtml(q.question)+'</div>';
-    if(q.free){
+    if(q.impression){
+      html+='<textarea id="freeAnswer" placeholder="'+escapeHtml(q.placeholder||'')+'"></textarea>';
+      html+='<button class="primary" onclick="answerFree()">これでOK</button>';
+      html+='<button class="secondary" onclick="answerText(\'特になし\')">特になし</button>';
+    }else if(q.free){
       html+='<textarea id="freeAnswer" placeholder="'+escapeHtml(q.placeholder||'')+'"></textarea>';
       html+='<button class="primary" onclick="answerFree()">これでOK</button>';
       html+='<button class="secondary" onclick="answerText(\'思い出せない\')">思い出せない</button>';
@@ -151,12 +172,13 @@
     let correct='';
     if(q.answer) correct=answer===q.answer?'○':'×';
     sessionResults.push({type:q.type,question:q.question,answer:answer,correct:correct});
-    queueSave({action:'save',type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId});
+    queueSave({action:'save',person:SELECTED_PERSON,type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId});
     showMessage(q,answer,correct);
   }
   function showMessage(q,answer,correct){
     let message='うん、受け取ったよ。';
     if(q.type==='昨日の夜ご飯') message=answer==='思い出せない'?'大丈夫、受け取ったよ。':'よく思い出せたね。';
+    else if(q.type==='今日の印象') message=answer==='特になし'?'うん、受け取ったよ。':'いい一日だったね。';
     else if(q.type==='思い出') message='いい思い出だね。';
     else if(q.type==='計算') message=correct==='○'?'できたね。':'惜しいね。大丈夫、次いこう。';
     else if(q.type==='漢字') message=correct==='○'?'読めたね。':'惜しいね。大丈夫、次いこう。';
@@ -170,15 +192,15 @@
     if(!completionSaved){
       completionSaved=true;
       DONE_TODAY=true;
-      queueSave({action:'save',type:'完了',question:'今日のドリル',answer:'完了',correct:'',extra:false,seconds:0,sessionId:sessionId});
+      queueSave({action:'save',person:SELECTED_PERSON,type:'完了',question:'今日のドリル',answer:'完了',correct:'',extra:false,seconds:0,sessionId:sessionId});
     }
     let html='<div class="message">今日もできました🌸</div>';
+    html+='<button class="notify" onclick="shareResult()">👆 これ押してね！<br>家族に知らせる</button>';
     if(extraRounds>=2){
       html+='<p>今日はここまでにしようか？</p><button class="secondary" onclick="more()">それでももう少しやる</button>';
     }else{
-      html+='<button class="primary" onclick="more()">もう少しやる</button>';
+      html+='<button class="secondary" onclick="more()">もう少しやる</button>';
     }
-    html+='<button class="secondary" onclick="shareResult()">家族に知らせる</button>';
     html+='<button class="secondary" onclick="renderStart()">終わる</button>';
     html+='<p class="small" id="saveStatus">'+(pendingSaves>0?'記録を保存しています…':'記録を保存しました。')+'</p>';
     document.getElementById('app').innerHTML=html;
@@ -195,10 +217,12 @@
     const correctCount=graded.filter(function(r){ return r.correct==='○'; }).length;
     const mood=sessionResults.find(function(r){ return r.type==='気分'; });
     const dinner=sessionResults.find(function(r){ return r.type==='昨日の夜ご飯'; });
-    let text=dateText+'のドリル終わったよ🌸';
+    const impression=sessionResults.find(function(r){ return r.type==='今日の印象'; });
+    let text=(SELECTED_PERSON?SELECTED_PERSON+'の':'')+dateText+'のドリル終わったよ🌸';
     if(graded.length) text+='\n計算・漢字など: '+graded.length+'問中'+correctCount+'問できたよ';
     if(mood) text+='\n今日の気分: '+mood.answer;
     if(dinner && dinner.answer!=='思い出せない' && dinner.answer!=='今は答えない') text+='\n昨日の夜ご飯: '+dinner.answer;
+    if(impression && impression.answer!=='特になし' && impression.answer!=='今は答えない' && impression.answer!=='（空欄）') text+='\n今日印象に残ったこと: '+impression.answer;
     text+='\nhttps://miniapp.line.me/2013155373-KMlpMUvI';
     try{
       const contextType=liff.getContext ? liff.getContext().type : 'none';
@@ -225,13 +249,13 @@
     ID_TOKEN=liff.getIDToken();
     if(!ID_TOKEN) throw new Error('LINEの本人確認ができませんでした');
     const result=await api({action:'identify'});
-    PERSON=result.person||'';
-    DONE_TODAY=Boolean(result.doneToday);
-    if(!PERSON || ['お母さん','お父さん','テスト'].indexOf(PERSON)>=0 || PERSON.indexOf('家族（')===0){
+    LINE_PERSON=result.person||'';
+    if(!LINE_PERSON || ['お母さん','お父さん','テスト'].indexOf(LINE_PERSON)>=0 || LINE_PERSON.indexOf('家族（')===0){
       const registered=await api({action:'register',person:'家族'});
-      PERSON=registered.person;
-      DONE_TODAY=Boolean(registered.doneToday);
+      LINE_PERSON=registered.person;
     }
+    PERSON='';
+    DONE_TODAY=false;
     renderStart();
   }).catch(showError);
 </script>
