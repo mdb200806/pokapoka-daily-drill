@@ -32,6 +32,7 @@
   const LIFF_ID = '2013155373-KMlpMUvI';
   const GAS_URL = 'https://script.google.com/macros/s/AKfycby3f--rghYNquvYF5XJewEaNm9migaOoe5Ooo7SGCS6rRlu7FqOiGb_IYqi27jF9VKN/exec';
   let PERSON = '';
+  let DONE_TODAY = false;
   let ID_TOKEN = '';
   const sessionId = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
   let extraRounds = 0;
@@ -53,22 +54,64 @@
       {q:'2、4、6、次は？',a:'8',o:['7','9','10']},
       {q:'午前10時の2時間後は？',a:'午後12時',o:['午前11時','午後1時','午後2時']},
       {q:'7 + 5 は？',a:'12',o:['11','13','15']},
-      {q:'1000円で650円のものを買ったら、おつりはいくら？',a:'350円',o:['250円','450円','650円']}
+      {q:'1000円で650円のものを買ったら、おつりはいくら？',a:'350円',o:['250円','450円','650円']},
+      {q:'3、6、9、次は？',a:'12',o:['10','11','13']},
+      {q:'午後3時の1時間前は？',a:'午後2時',o:['午後1時','午後3時','午後4時']},
+      {q:'15 - 7 は？',a:'8',o:['6','7','9']},
+      {q:'1週間は何日？',a:'7日',o:['5日','6日','10日']},
+      {q:'100円玉が3枚でいくら？',a:'300円',o:['30円','200円','1000円']},
+      {q:'8 + 6 は？',a:'14',o:['12','13','16']},
+      {q:'20 - 9 は？',a:'11',o:['9','10','12']},
+      {q:'午前9時から午前11時まで何時間？',a:'2時間',o:['1時間','3時間','4時間']},
+      {q:'5、10、15、次は？',a:'20',o:['16','18','25']},
+      {q:'800円で450円のものを買ったら、おつりはいくら？',a:'350円',o:['250円','300円','450円']},
+      {q:'12 + 8 は？',a:'20',o:['18','19','22']},
+      {q:'30分が2つで何時間？',a:'1時間',o:['30分','2時間','3時間']},
+      {q:'4人に2個ずつ配ると全部で何個？',a:'8個',o:['6個','10個','12個']},
+      {q:'午後6時の3時間後は？',a:'午後9時',o:['午後8時','午後10時','午前9時']},
+      {q:'1000円で280円のものを買ったら、おつりはいくら？',a:'720円',o:['620円','700円','820円']}
     ];
     const kanjiPool=[
       {q:'「郵便」の読みは？',a:'ゆうびん',o:['ゆうへん','ゆびん','ゆうび']},
       {q:'「明日」の読みは？',a:'あした',o:['あすひ','みょうにち','あけび']},
       {q:'「天気」の読みは？',a:'てんき',o:['てんけ','でんき','てんぎ']},
       {q:'「病院」の読みは？',a:'びょういん',o:['びょうい','ひょういん','びょうにん']},
-      {q:'「電車」の読みは？',a:'でんしゃ',o:['でんじゃ','てんしゃ','でんさ']}
+      {q:'「電車」の読みは？',a:'でんしゃ',o:['でんじゃ','てんしゃ','でんさ']},
+      {q:'「家族」の読みは？',a:'かぞく',o:['かそく','いえぞく','かぞう']},
+      {q:'「食事」の読みは？',a:'しょくじ',o:['しょくこと','たべじ','しょじ']},
+      {q:'「散歩」の読みは？',a:'さんぽ',o:['さんほ','あるぽ','さんぼ']},
+      {q:'「買物」の読みは？',a:'かいもの',o:['ばいもの','かもの','かいぶつ']},
+      {q:'「電話」の読みは？',a:'でんわ',o:['てんわ','でんは','でんか']},
+      {q:'「写真」の読みは？',a:'しゃしん',o:['しゃじん','さしん','しゃにん']},
+      {q:'「手紙」の読みは？',a:'てがみ',o:['しゅがみ','てかみ','てし']},
+      {q:'「旅行」の読みは？',a:'りょこう',o:['りょぎょう','たびこう','りょうこう']},
+      {q:'「季節」の読みは？',a:'きせつ',o:['きぜつ','きぶし','きせち']},
+      {q:'「野菜」の読みは？',a:'やさい',o:['のさい','やざい','やせい']},
+      {q:'「果物」の読みは？',a:'くだもの',o:['かもの','くだぶつ','はもの']},
+      {q:'「音楽」の読みは？',a:'おんがく',o:['おんかく','ねがく','おんらく']},
+      {q:'「図書館」の読みは？',a:'としょかん',o:['ずしょかん','としょがん','とじょかん']},
+      {q:'「洗濯」の読みは？',a:'せんたく',o:['せんだく','あらたく','せんたつ']},
+      {q:'「掃除」の読みは？',a:'そうじ',o:['そうち','はきじ','そうし']}
     ];
     const wordPool=[
       {q:'仲間はずれはどれ？',a:'りんご',o:['犬','猫','鳥']},
       {q:'仲間はずれはどれ？',a:'電車',o:['りんご','みかん','バナナ']},
-      {q:'春に咲く花は？',a:'桜',o:['ひまわり','コスモス','雪']}
+      {q:'春に咲く花は？',a:'桜',o:['ひまわり','コスモス','雪']},
+      {q:'夏に食べたくなるものは？',a:'かき氷',o:['鍋','おでん','焼き芋']},
+      {q:'海にいる生き物は？',a:'魚',o:['馬','牛','羊']},
+      {q:'空を飛ぶものは？',a:'飛行機',o:['船','自転車','電車']},
+      {q:'冬に降るものは？',a:'雪',o:['桜','落ち葉','蝉']},
+      {q:'赤い果物は？',a:'いちご',o:['バナナ','ぶどう','なし']},
+      {q:'朝ごはんによく食べるものは？',a:'ご飯',o:['枕','靴','傘']},
+      {q:'雨の日に使うものは？',a:'傘',o:['帽子','手袋','扇子']},
+      {q:'秋に色づく葉は？',a:'紅葉',o:['桜','梅','藤']},
+      {q:'牛乳から作るものは？',a:'チーズ',o:['豆腐','納豆','味噌']},
+      {q:'夜に空で光るものは？',a:'月',o:['太陽','虹','雲']},
+      {q:'寒い日に着るものは？',a:'コート',o:['水着','半袖','サンダル']},
+      {q:'野菜はどれ？',a:'にんじん',o:['りんご','みかん','ぶどう']}
     ];
-    const calc1=pick(calcPool,rand), calc2=pick(calcPool,rand);
-    const kanji1=pick(kanjiPool,rand), kanji2=pick(kanjiPool,rand);
+    const calc1=pick(calcPool,rand); let calc2=pick(calcPool,rand); if(calc2===calc1) calc2=calcPool[(calcPool.indexOf(calc1)+1)%calcPool.length];
+    const kanji1=pick(kanjiPool,rand); let kanji2=pick(kanjiPool,rand); if(kanji2===kanji1) kanji2=kanjiPool[(kanjiPool.indexOf(kanji1)+1)%kanjiPool.length];
     const word=pick(wordPool,rand);
     if(extra){
       return [
@@ -106,7 +149,12 @@
     }catch(error){ showError(error); }
   }
   function renderStart(){
-    let html='<h1>毎日のやさしいドリル🌸</h1><p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
+    let html='<h1>毎日のやさしいドリル🌸</h1>';
+    if(DONE_TODAY){
+      html+='<p>今日はもうやったよ🌸</p><button class="primary" onclick="more()">もう少しやる</button><button class="secondary" onclick="start()">もう一度やる</button>';
+    }else{
+      html+='<p>今日も少しだけ、やってみよう。</p><button class="primary" onclick="start()">今日のドリルをはじめる</button>';
+    }
     document.getElementById('app').innerHTML=html;
   }
   function showError(error){
@@ -160,7 +208,13 @@
     document.getElementById('app').innerHTML='<div class="message">'+message+'</div><button class="primary" onclick="next()">次へ</button>';
   }
   function next(){ index++; if(index>=questions.length) renderDone(); else renderQuestion(); }
+  let completionSaved=false;
   function renderDone(){
+    if(!completionSaved){
+      completionSaved=true;
+      DONE_TODAY=true;
+      queueSave({action:'save',type:'完了',question:'今日のドリル',answer:'完了',correct:'',extra:false,seconds:0,sessionId:sessionId});
+    }
     let html='<div class="message">今日もできました🌸</div>';
     if(extraRounds>=2){
       html+='<p>今日はここまでにしようか？</p><button class="secondary" onclick="more()">それでももう少しやる</button>';
@@ -184,9 +238,11 @@
     if(!ID_TOKEN) throw new Error('LINEの本人確認ができませんでした');
     const result=await api({action:'identify'});
     PERSON=result.person||'';
+    DONE_TODAY=Boolean(result.doneToday);
     if(!PERSON || ['お母さん','お父さん','テスト'].indexOf(PERSON)>=0 || PERSON.indexOf('家族（')===0){
       const registered=await api({action:'register',person:'家族'});
       PERSON=registered.person;
+      DONE_TODAY=Boolean(registered.doneToday);
     }
     renderStart();
   }).catch(showError);
