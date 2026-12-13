@@ -234,7 +234,7 @@
   async function shareResult(){
     const text='今日のドリルやったよ🌸\nhttps://miniapp.line.me/2013155373-KMlpMUvI';
     try{
-      if(liff.isInClient() && liff.getContext && liff.getContext().type!=='none' && liff.isApiAvailable('sendMessages')){
+      if(liff.isInClient() && liff.getContext && liff.getContext().type!=='none'){
         await liff.sendMessages([{type:'text',text:text}]);
         alert('家族に知らせたよ🌸');
       }else if(liff.isApiAvailable('shareTargetPicker')){
