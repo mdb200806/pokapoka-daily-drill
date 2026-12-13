@@ -136,20 +136,29 @@
     startedAt=Date.now();
   }
   function answerFree(){ const v=document.getElementById('freeAnswer').value.trim(); answerText(v||'（空欄）'); }
+  let saveQueue=Promise.resolve();
+  let pendingSaves=0;
+  let saveError='';
+  function queueSave(payload){
+    pendingSaves++;
+    saveQueue=saveQueue.then(function(){ return api(payload); }).then(function(){
+      pendingSaves--;
+    }).catch(function(error){
+      pendingSaves--;
+      saveError=error.message||String(error);
+    });
+  }
   function answerText(answer){
     const q=questions[index];
     const seconds=Math.max(1,Math.round((Date.now()-startedAt)/1000));
     let correct='';
     if(q.answer) correct=answer===q.answer?'○':'×';
-    api({action:'save',type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId})
-      .then(function(){ showMessage(q,answer,correct); })
-      .catch(function(error){
-        document.getElementById('app').innerHTML='<div class="message">記録できなかったみたい。</div><p>'+escapeHtml(error.message||error)+'</p><button class="primary" onclick="renderQuestion()">もう一度</button>';
-      });
+    queueSave({action:'save',type:q.type,question:q.question,answer:answer,correct:correct,extra:Boolean(q.extra),seconds:seconds,sessionId:sessionId});
+    showMessage(q,answer,correct);
   }
   function showMessage(q,answer,correct){
-    let message='うん、記録したよ。';
-    if(q.type==='昨日の夜ご飯') message=answer==='思い出せない'?'大丈夫、記録したよ。':'よく思い出せたね。';
+    let message='うん、受け取ったよ。';
+    if(q.type==='昨日の夜ご飯') message=answer==='思い出せない'?'大丈夫、受け取ったよ。':'よく思い出せたね。';
     else if(q.type==='思い出') message='いい思い出だね。';
     else if(q.type==='計算') message=correct==='○'?'できたね。':'惜しいね。大丈夫、次いこう。';
     else if(q.type==='漢字') message=correct==='○'?'読めたね。':'惜しいね。大丈夫、次いこう。';
@@ -165,7 +174,12 @@
       html+='<button class="primary" onclick="more()">もう少しやる</button>';
     }
     html+='<button class="secondary" onclick="renderStart()">終わる</button>';
+    html+='<p class="small" id="saveStatus">'+(pendingSaves>0?'記録を保存しています…':'記録を保存しました。')+'</p>';
     document.getElementById('app').innerHTML=html;
+    saveQueue.then(function(){
+      const el=document.getElementById('saveStatus');
+      if(el) el.textContent=saveError?'一部の記録を保存できませんでした。':'記録を保存しました。';
+    });
   }
   function more(){ extraRounds++; questions=buildQuestions(true); index=0; renderQuestion(); }
   function escapeHtml(text){ return String(text).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
